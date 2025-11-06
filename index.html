@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morar Bem PE - Construindo o Sonho</title>
+    
+    <!-- Tailwind (apenas para utilitários se necessário, mas o CSS fará o principal) --><script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fontes do Google --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        /* 1. ARQUITETURA GERAL */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0e0e0; /* Fundo neutro para destacar o embed */
+        }
+
+        .infographic-container {
+            width: 100%;
+            max-width: 600px;
+            height: 600px;
+            margin: auto;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column; /* Layout vertical: Header, Casa, Info */
+            background-color: #f1f5f9;
+        }
+
+        /* Fundo de "Blueprint" sutil (como no exemplo) */
+        .blueprint-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 19px, rgba(2, 71, 150, 0.05) 19px, rgba(2, 71, 150, 0.05) 20px),
+                repeating-linear-gradient(90deg, transparent, transparent 19px, rgba(2, 71, 150, 0.05) 19px, rgba(2, 71, 150, 0.05) 20px);
+            z-index: 1;
+        }
+        
+        /* 2. HEADER E CONTROLES */
+        .header {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #024796; /* Cor Base (Azul) */
+            font-weight: 800;
+        }
+        .jamildo-logo {
+            width: 100px;
+            opacity: 0.8;
+        }
+
+        .progresso-container {
+            padding: 0 20px;
+            z-index: 10;
+        }
+        .progresso-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(2, 71, 150, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .progresso-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #024796 0%, #f83d03 100%);
+            width: 0%;
+            transition: width 0.6s ease-out;
+        }
+        .progresso-texto {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #024796;
+            margin-top: 4px;
+        }
+
+        /* 3. O CANTEIRO DE OBRAS (CASA) */
+        .casa-container {
+            flex: 1; /* Ocupa o espaço restante */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 5;
+            padding: 10px;
+        }
+        
+        .casa-svg {
+            width: 100%;
+            max-width: 400px; /* "Casa Maior" */
+            height: auto;
+        }
+
+        /* ESTADOS DE CONSTRUÇÃO (A "SACADA") */
+        g.house-part {
+            opacity: 0.15; /* "Fantasma" (Planta) */
+            pointer-events: auto; /* TODAS JÁ SÃO CLICÁVEIS DESDE O INÍCIO */
+            transition: all 0.4s ease-out;
+            cursor: pointer; /* Indica que é clicável */
+        }
+        g.house-part.clickable {
+            opacity: 0.5; /* Estado inicial (ainda não construído) */
+            animation: pulse 1.5s infinite; /* Brilha se ainda não foi clicado */
+        }
+        g.house-part.built {
+            opacity: 1; /* Construído */
+            animation: none; /* Para de brilhar */
+        }
+        
+        @keyframes pulse {
+            0% { filter: drop-shadow(0 0 2px rgba(248, 61, 3, 0)); }
+            50% { filter: drop-shadow(0 0 8px rgba(248, 61, 3, 0.7)); }
+            100% { filter: drop-shadow(0 0 2px rgba(248, 61, 3, 0)); }
+        }
+
+        /* Estilos do SVG */
+        #fundacao { fill: #a1a1aa; stroke: #444; stroke-width: 2; }
+        #paredes { fill: #fdfaf6; stroke: #024796; stroke-width: 2; }
+        #janelas { fill: #B0E0E6; stroke: #024796; stroke-width: 1.5; }
+        #porta { fill: #f83d03; stroke: #a32900; stroke-width: 2; }
+        #telhado { fill: #024796; stroke: #012d5c; stroke-width: 2; }
+        #chamine { fill: #d1d5db; stroke: #444; stroke-width: 1.5; }
+
+        /* 4. PAINEL DE DADOS FIXO (SEM CONFLITO) */
+        .data-display-box {
+            height: 180px; /* Altura fixa */
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(5px);
+            border-top: 4px solid #f83d03; /* Cor Destaque (Laranja) */
+            z-index: 10;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            transition: all 0.5s ease-out;
+        }
+        /* Estado inicial (Boas-vindas) */
+        .data-display-box.welcome {
+            justify-content: center;
+            text-align: center;
+            font-size: 16px;
+            color: #475569;
+            font-weight: 500;
+        }
+        
+        /* Estado de dados */
+        .data-content {
+            display: none; /* Escondido até ser ativado */
+            width: 100%;
+            animation: fadeInData 0.5s forwards;
+        }
+        @keyframes fadeInData {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .data-display-box h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #f83d03;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+        .data-display-box .data-numero {
+            font-size: 48px;
+            font-weight: 900;
+            color: #024796;
+            line-height: 1.1;
+        }
+        .data-display-box .data-descricao {
+            font-size: 15px;
+            color: #334155;
+            line-height: 1.4;
+        }
+
+        /* 5. ELEMENTOS EXTRAS */
+        .placa-obra {
+            position: absolute;
+            bottom: 190px; /* Acima do painel de dados */
+            left: 10px;
+            background: #024796;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 8;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+        }
+        /* Ajustado para remover "Placa:" */
+        .placa-obra span { 
+            display: block; 
+            font-size: 14px;
+            color: #f83d03;
+            font-weight: 800;
+        }
+
+        .reset-btn {
+            position: absolute;
+            bottom: 190px; /* Acima do painel de dados */
+            right: 10px;
+            background: #f83d03;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 8;
+        }
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            background: #e33400;
+        }
+
+    </style>
+</head>
+<body class="bg-gray-200 flex items-center justify-center min-h-screen">
+
+    <div class="infographic-container">
+        <div class="blueprint-bg"></div>
+
+        <!-- 1. HEADER E CONTROLES --><header class="header">
+            <h1>Morar Bem PE</h1>
+            <a href="https://jamildo.com.br" target="_blank">
+                <img src="https://jamildo.com/media/uploads/logojamildo.png" 
+                     alt="Jamildo" 
+                     class="jamildo-logo"
+                     onerror="this.onerror=null; this.src='https://placehold.co/100x25/000000/FFFFFF?text=Jamildo';">
+            </a>
+        </header>
+
+        <div class="progresso-container">
+            <div class="progresso-texto" id="progresso-texto">Construção: 0%</div>
+            <div class="progresso-bar">
+                <div class="progresso-fill" id="progresso-fill"></div>
+            </div>
+        </div>
+
+        <!-- 2. CANTEIRO DE OBRAS (CASA GRANDE) --><div class="casa-container">
+            <svg class="casa-svg" viewBox="0 0 200 150" xmlns="http://www.w3.org/2000/svg">
+                <!-- 1. Fundação --><g id="fundacao" class="house-part" data-etapa="fundacao">
+                    <rect x="10" y="140" width="180" height="10" />
+                </g>
+                <!-- 2. Paredes e Janelas --><g id="paredes" class="house-part" data-etapa="paredes">
+                    <rect x="20" y="55" width="160" height="85" />
+                    <g id="janelas">
+                        <rect x="35" y="70" width="30" height="30" />
+                        <rect x="135" y="70" width="30" height="30" />
+                    </g>
+                </g>
+                 <!-- 3. Porta --><g id="porta" class="house-part" data-etapa="porta">
+                    <rect x="80" y="90" width="40" height="50" />
+                </g>
+                <!-- 4. Chaminé (Fundo) --><g id="chamine" class="house-part" data-etapa="telhado">
+                    <rect x="140" y="25" width="15" height="30" />
+                </g>
+                <!-- 5. Telhado --><g id="telhado" class="house-part" data-etapa="telhado">
+                    <polygon points="5,55 100,10 195,55" />
+                </g>
+            </svg>
+        </div>
+
+        <!-- 3. PAINEL DE DADOS FIXO (SEM CONFLITO) --><footer class="data-display-box welcome" id="data-box">
+            <div id="data-welcome">
+                <p>Clique nas partes da casa para construir o sonho!</p>
+            </div>
+            
+            <div class="data-content" id="data-content-area">
+                <h3 id="data-title">Título</h3>
+                <div class="data-numero" id="data-numero">0</div>
+                <p class="data-descricao" id="data-descricao">Descrição...</p>
+            </div>
+        </footer>
+
+        <!-- 4. ELEMENTOS EXTRAS --><div class="placa-obra">
+            Caruaru
+            <span>3.794 Famílias</span>
+        </div>
+
+        <button class="reset-btn" id="reset-btn">🔄 Reconstruir</button>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. DEFINIÇÃO DOS DADOS E ETAPAS
+            // A ordem não importa mais para o clique, apenas para o nome
+            const etapas = ['fundacao', 'paredes', 'telhado', 'porta'];
+            const dados = {
+                fundacao: {
+                    titulo: '📋 Fundação (Inscritos)',
+                    valor: 97674,
+                    descricao: 'famílias em todo Pernambuco se inscreveram no programa.'
+                },
+                paredes: {
+                    titulo: '✅ Estrutura (Aprovados)',
+                    valor: 16463,
+                    descricao: 'famílias aprovadas para receber o subsídio de R$ 20 mil.'
+                },
+                telhado: {
+                    titulo: '🏠 Cobertura (Unidades)',
+                    valor: 24188,
+                    descricao: 'unidades habitacionais já foram disponibilizadas no Estado.'
+                },
+                porta: {
+                    titulo: '🔑 A Chave (Disponíveis)',
+                    valor: 7709,
+                    descricao: 'unidades ainda aguardam assinatura. A porta está aberta!'
+                }
+            };
+
+            // LÓGICA DE "EXPLORAÇÃO LIVRE" (SEM SEQUÊNCIA)
+            let etapasConstruidas = new Set(); // Rastreia cliques únicos
+            const totalEtapas = etapas.length;
+
+            // Elementos do DOM
+            const svgParts = document.querySelectorAll('g.house-part');
+            const dataBox = document.getElementById('data-box');
+            const dataWelcome = document.getElementById('data-welcome');
+            const dataContentArea = document.getElementById('data-content-area');
+            const dataTitle = document.getElementById('data-title');
+            const dataNumero = document.getElementById('data-numero');
+            const dataDescricao = document.getElementById('data-descricao');
+            const progressoFill = document.getElementById('progresso-fill');
+            const progressoTexto = document.getElementById('progresso-texto');
+            const resetBtn = document.getElementById('reset-btn');
+
+            // 2. FUNÇÃO DE INICIALIZAÇÃO E RESET
+            function init() {
+                etapasConstruidas.clear();
+                
+                // Reseta estado visual do SVG
+                svgParts.forEach(part => {
+                    part.classList.remove('built');
+                    part.classList.add('clickable'); // TODAS as partes começam clicáveis e com o brilho
+                });
+
+                // Reseta painel de dados
+                dataBox.classList.add('welcome');
+                dataWelcome.style.display = 'block';
+                dataContentArea.style.display = 'none';
+
+                // Reseta progresso
+                atualizarProgresso();
+            }
+
+            // 4. FUNÇÕES AUXILIARES (DADOS E PROGRESSO)
+            function mostrarDados(etapaNome) {
+                const dadosEtapa = dados[etapaNome];
+                if (!dadosEtapa) return;
+
+                // Esconde boas-vindas e mostra área de dados
+                dataBox.classList.remove('welcome');
+                dataWelcome.style.display = 'none';
+                dataContentArea.style.display = 'block';
+
+                // Popula os dados
+                dataTitle.textContent = dadosEtapa.titulo;
+                dataDescricao.textContent = dadosEtapa.descricao;
+                
+                // Anima o número
+                animarNumero(dataNumero, dadosEtapa.valor, 1000);
+            }
+
+            function atualizarProgresso() {
+                // O progresso é baseado no TAMANHO do Set (cliques únicos)
+                const porcentagem = (etapasConstruidas.size / totalEtapas) * 100;
+                progressoFill.style.width = porcentagem + '%';
+                progressoTexto.textContent = `Construção: ${Math.round(porcentagem)}%`;
+                
+                if (etapasConstruidas.size === totalEtapas) {
+                    progressoTexto.textContent = 'Casa Própria Concluída!';
+                }
+            }
+
+            function animarNumero(elemento, valorFinal, duracao) {
+                let inicio = 0;
+                const range = valorFinal - inicio;
+                let tempoInicio = null;
+
+                function step(timestamp) {
+                    if (!tempoInicio) tempoInicio = timestamp;
+                    const progresso = timestamp - tempoInicio;
+                    let atual = inicio + (range * Math.min(progresso / duracao, 1));
+                    
+                    // Evita casas decimais
+                    atual = Math.floor(atual);
+                    
+                    elemento.textContent = atual.toLocaleString('pt-BR'); // Formato BR
+
+                    if (progresso < duracao) {
+                        requestAnimationFrame(step);
+                    } else {
+                        elemento.textContent = valorFinal.toLocaleString('pt-BR');
+                    }
+                }
+                requestAnimationFrame(step);
+            }
+
+            // 5. EVENT LISTENERS (LÓGICA PRINCIPAL ALTERADA)
+            svgParts.forEach(part => {
+                part.addEventListener('click', () => {
+                    const etapaNome = part.dataset.etapa;
+                    if (!etapaNome) return; // Ignora cliques sem 'data-etapa'
+
+                    // 1. Mostra os dados
+                    mostrarDados(etapaNome);
+
+                    // 2. Marca a parte visualmente como 'built' (e remove a animação de pulso)
+                    document.querySelectorAll(`[data-etapa="${etapaNome}"]`).forEach(el => {
+                        el.classList.add('built');
+                        el.classList.remove('clickable'); // Remove o brilho da parte clicada
+                    });
+
+                    // 3. Atualiza o progresso (apenas na primeira vez que clicar)
+                    const jaConstruido = etapasConstruidas.has(etapaNome);
+                    if (!jaConstruido) {
+                        etapasConstruidas.add(etapaNome);
+                        atualizarProgresso();
+                    }
+                });
+            });
+
+            resetBtn.addEventListener('click', init);
+
+            // Inicia o infográfico
+            init();
+        });
+    </script>
+
+</body>
+</html>
